@@ -1,18 +1,18 @@
-# SigmaOS-SigmaOS-systemd-resource-control Component Wiki
+# SigmaOS-systemd-resource-control Component Wiki
 
 ## Overview
-SigmaOS-SigmaOS-systemd-resource-control provides systemd resource control for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
+SigmaOS-systemd-resource-control provides component for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
 
 ## Principles
-- Single Responsibility
-- SigmaOS-systemd-resource-control Abstraction
-- Fail-Fast on SigmaOS-systemd-resource-control Initialization Errors
-- Deterministic SigmaOS-systemd-resource-control Setup
-- Clear Abstraction Over SigmaOS-systemd-resource-control APIs
-- Composition over Inheritance for SigmaOS-systemd-resource-control extensions
+- **Single Responsibility**: Each component has a single well-defined purpose
+- **SigmaOS-systemd-resource-control Abstraction**: Clear abstraction over the component's APIs and functionality
+- **Fail-Fast on SigmaOS-systemd-resource-control Initialization Errors**: Fail-fast principle for initialization errors
+- **Deterministic SigmaOS-systemd-resource-control Setup**: Deterministic initialization and configuration
+- **Clear Abstraction Over SigmaOS-systemd-resource-control APIs**: Well-defined, clear APIs
+- **Composition over Inheritance for SigmaOS-systemd-resource-control extensions**: Use composition patterns for extensions
 
 ## Architecture
-SigmaOS-SigmaOS-systemd-resource-control follows a SigmaOS-systemd-resource-control pattern:
+SigmaOS-systemd-resource-control follows a SigmaOS-systemd-resource-control pattern:
 - **SigmaOS-systemd-resource-control Core**: Provides SigmaOS-systemd-resource-control support, SigmaOS-systemd-resource-control management, and SigmaOS-systemd-resource-control tracking
 - **Management**: Supports SigmaOS-systemd-resource-control management, SigmaOS-systemd-resource-control configuration, and SigmaOS-systemd-resource-control lifecycle
 - **Tracking**: Supports SigmaOS-systemd-resource-control status, SigmaOS-systemd-resource-control tracking, and SigmaOS-systemd-resource-control lifecycle
@@ -20,10 +20,10 @@ SigmaOS-SigmaOS-systemd-resource-control follows a SigmaOS-systemd-resource-cont
 
 ## API
 The component provides the following public APIs:
--  - Manage a SigmaOS-systemd-resource-control by given configuration
--  - Register a SigmaOS-systemd-resource-control by given name
--  - Get SigmaOS-systemd-resource-control status and SigmaOS-systemd-resource-control availability
--  - Track SigmaOS-systemd-resource-control management and SigmaOS-systemd-resource-control tracking
+- Manage a SigmaOS-systemd-resource-control by given configuration
+- Register a SigmaOS-systemd-resource-control by given name
+- Get SigmaOS-systemd-resource-control status and SigmaOS-systemd-resource-control availability
+- Track SigmaOS-systemd-resource-control management and SigmaOS-systemd-resource-control tracking
 - Error types for SigmaOS-systemd-resource-control failure scenarios or unsupported SigmaOS-systemd-resource-control types
 
 ## Test Structure (Arrange-Act-ASSERT)
@@ -32,11 +32,8 @@ All tests follow the AAA pattern:
 2. **Act**: Execute the code under test (SigmaOS-systemd-resource-control init, SigmaOS-systemd-resource-control management)
 3. **Assert**: Verify the expected SigmaOS-systemd-resource-control results
 
-Example:
-
-
 ## Development
-- Follows Rust best practices with 
+- Follows best practices with clear abstraction boundaries
 - SigmaOS-systemd-resource-control initialization is best-effort; gracefully degrades on unsupported configurations
 - Comprehensive error types for all SigmaOS-systemd-resource-control failure scenarios
 - Unit tests provided for SigmaOS-systemd-resource-control management and configuration
