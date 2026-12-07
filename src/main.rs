@@ -1,164 +1,155 @@
-//! SigmaOS-systemd-resource-control — CLI over the persistent control store.
+//! SigmaOS-systemd-resource-control — resource control CLI.
 //!
 //! Commands:
-//!   control add <id> <name> [kind] [detail]
-//!   control list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
-//!
-//! Store location: `--store PATH`, `$SIGMAOS_SYSTEMD_RESOURCE_CONTROL_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/systemd-resource-control.db`.
+//!   parse <file>          parse resource-control directives from unit file
+//!   show <unit>           systemctl show resource props for a unit
+//!   cgroup <unit|path>    live cgroup v2 control files
+//!   values                test value parsers (infinity/512M/50%/1s)
 
-use std::path::PathBuf;
+use std::path::Path;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use systemd_resource_control::{Control, Event, SystemdResourceControl};
+use systemd_resource_control::{
+    cgroup_controls, parse_byte_limit, parse_cpu_quota, parse_resource_control, unit_cgroup,
+    unit_resource_props,
+};
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-systemd-resource-control: {msg}");
-    ExitCode::FAILURE
+    ExitCode::from(1)
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-systemd-resource-control [--store PATH] <command>\n\
-         \n\
-         commands:\n\
-         \x20 control add <id> <name> [kind] [detail]\n\
-         \x20 control list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
-    );
-    std::process::exit(2);
+fn usage() -> ExitCode {
+    eprintln!("usage: sigmaos-systemd-resource-control <parse|show|cgroup|values> ...");
+    ExitCode::from(2)
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_SYSTEMD_RESOURCE_CONTROL_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/systemd-resource-control.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/systemd-resource-control.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("systemd-resource-control.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
+fn fmt_bytes(b: Option<u64>) -> String {
+    match b {
+        None => "(unset)".into(),
+        Some(u64::MAX) => "infinity".into(),
+        Some(n) => {
+            const U: [&str; 5] = ["B", "KiB", "MiB", "GiB", "TiB"];
+            let mut v = n as f64;
+            let mut i = 0;
+            while v >= 1024.0 && i < 4 {
+                v /= 1024.0;
+                i += 1;
             }
-        } else {
-            rest.push(a.clone());
+            format!("{v:.1}{}", U[i])
         }
     }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
-        usage();
-    }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
+    let Some(cmd) = args.first() else {
+        return usage();
     };
-    let mut store = match SystemdResourceControl::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "control" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_control(Control {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
+    match cmd.as_str() {
+        "parse" => {
+            let Some(f) = args.get(1) else { return usage() };
+            match std::fs::read_to_string(f) {
+                Ok(text) => {
+                    let rc = parse_resource_control(&text);
+                    println!("CPUWeight:           {:?}", rc.cpu_weight);
+                    println!("CPUQuota:            {:?}", rc.cpu_quota);
+                    println!("CPUQuotaPeriodSec:   {:?}", rc.cpu_quota_period_us);
+                    println!(
+                        "MemoryMin:           {:?}",
+                        rc.memory_min.map(|b| format!("{b:?}"))
+                    );
+                    println!(
+                        "MemoryLow:           {:?}",
+                        rc.memory_low.map(|b| format!("{b:?}"))
+                    );
+                    println!(
+                        "MemoryHigh:          {:?}",
+                        rc.memory_high.map(|b| format!("{b:?}"))
+                    );
+                    println!(
+                        "MemoryMax:           {:?}",
+                        rc.memory_max.map(|b| format!("{b:?}"))
+                    );
+                    println!(
+                        "MemorySwapMax:       {:?}",
+                        rc.memory_swap_max.map(|b| format!("{b:?}"))
+                    );
+                    println!(
+                        "TasksMax:            {:?}",
+                        rc.tasks_max.map(|b| format!("{b:?}"))
+                    );
+                    println!("IOWeight:            {:?}", rc.io_weight);
+                    println!("IOReadBandwidthMax:  {:?}", rc.io_read_bw_max);
+                    println!("IOWriteBandwidthMax: {:?}", rc.io_write_bw_max);
+                    println!("DeviceAllow:         {:?}", rc.device_allow);
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "show" => {
+            let Some(u) = args.get(1) else { return usage() };
+            match unit_resource_props(u) {
+                Ok(p) => {
+                    for k in [
+                        "CPUWeight",
+                        "CPUQuotaPerSecUSec",
+                        "CPUQuotaPeriodUSec",
+                        "MemoryMin",
+                        "MemoryLow",
+                        "MemoryHigh",
+                        "MemoryMax",
+                        "MemorySwapMax",
+                        "TasksMax",
+                        "IOWeight",
+                        "IODeviceWeight",
+                        "ManagedOOMSwap",
+                        "ManagedOOMMemoryPressure",
+                        "ManagedOOMMemoryPressureLimit",
+                    ] {
+                        println!("{k}={}", p.get(k).map(String::as_str).unwrap_or(""));
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
+        }
+        "cgroup" => {
+            let Some(target) = args.get(1) else {
+                return usage();
+            };
+            // Accept unit name or cgroup path.
+            let path = if target.contains('/') || target.starts_with(".") {
+                Path::new(target).to_path_buf()
+            } else {
+                match unit_cgroup(target) {
+                    Ok(Some(p)) => p,
+                    Ok(None) => return fail(format!("{target} has no cgroup")),
                     Err(e) => return fail(e),
                 }
+            };
+            let c = cgroup_controls(&path);
+            println!("cgroup: {}", path.display());
+            println!("cpu.weight:    {:?}", c.cpu_weight);
+            println!("cpu.max:       {:?}", c.cpu_max);
+            println!("memory.min:    {}", fmt_bytes(c.memory_min));
+            println!("memory.low:    {}", fmt_bytes(c.memory_low));
+            println!("memory.high:   {}", fmt_bytes(c.memory_high));
+            println!("memory.max:    {}", fmt_bytes(c.memory_max));
+            println!("pids.max:      {}", fmt_bytes(c.pids_max));
+            println!("io.weight:     {:?}", c.io_weight);
+            ExitCode::SUCCESS
+        }
+        "values" => {
+            for v in ["infinity", "max", "512M", "1G", "1024", "100"] {
+                println!("byte {v:10} -> {:?}", parse_byte_limit(v));
             }
-            Some("list") => {
-                for it in store.controls() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
+            for v in ["infinity", "50%", "200%", "100ms/200ms", "1s"] {
+                println!("quota {v:12} -> {:?}", parse_cpu_quota(v));
             }
-            _ => usage(),
-        },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
-                }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
-                }
-            }
-            _ => usage(),
-        },
-        "stats" => {
-            println!("controls: {}", store.control_count());
-            println!("events: {}", store.event_count());
+            ExitCode::SUCCESS
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
