@@ -392,7 +392,7 @@ mod tests {
 
     #[test]
     fn live_show() {
-        let _g = LOCK.lock().unwrap();
+        let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
         match unit_resource_props("user.slice") {
             Ok(p) => {
                 eprintln!(
