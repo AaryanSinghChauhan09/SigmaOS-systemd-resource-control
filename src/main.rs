@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-systemd-resource-control — resource control CLI.
 //!
 //! Commands:
