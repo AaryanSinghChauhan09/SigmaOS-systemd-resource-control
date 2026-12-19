@@ -1,6 +1,6 @@
 ---
 name: sigmaos-systemd-resource-control-maintenance
-description: Maintain SigmaOS-systemd-resource-control (system): systemd resource control
+description: "Maintain SigmaOS-systemd-resource-control (system): systemd resource control"
 ---
 
 # SigmaOS-systemd-resource-control Maintenance & Parity Skill
