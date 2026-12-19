@@ -1,10 +1,13 @@
-// Integration test for SigmaOS-systemd-resource-control
-// Verifies the crate builds and links as a dependency.
-#![allow(unused_imports)]
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![forbid(unsafe_code)]
 
-use systemd_resource_control as _;
+use systemd_resource_control::{parse_byte_limit, parse_cpu_quota};
 
 #[test]
-fn crate_links_and_runs() {
-    assert_eq!(2 + 2, 4);
+fn parse_byte_limit_and_cpu_quota() {
+    // Arrange & Act & Assert
+    assert!(parse_byte_limit("512M").is_some());
+    assert!(parse_byte_limit("2G").is_some());
+    assert!(parse_cpu_quota("50%").is_some());
+    assert!(parse_byte_limit("not-a-size").is_none());
 }
