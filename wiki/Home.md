@@ -4,7 +4,7 @@ systemd resource control
 
 ## Overview
 
-`SigmaOS-systemd-resource-control` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-systemd-resource-control` — systemd resource control. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
