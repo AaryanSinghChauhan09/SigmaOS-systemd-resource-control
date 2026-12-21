@@ -7,7 +7,7 @@ description = "systemd resource control"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["sigmaos-systemd-resource-control"]
 depends_on = []
 
 [maturity]
