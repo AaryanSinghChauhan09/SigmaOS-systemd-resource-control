@@ -4,7 +4,7 @@ systemd resource control
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-systemd-resource-control`
 - **Maturity:** Implemented
 - **Language:** rust
 
