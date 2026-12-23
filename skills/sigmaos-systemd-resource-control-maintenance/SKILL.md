@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-systemd-resource-control` code, tests
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "component" |
+| **Provides** | "sigmaos-systemd-resource-control" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
