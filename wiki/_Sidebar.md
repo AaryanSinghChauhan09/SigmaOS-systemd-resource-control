@@ -1,6 +1,7 @@
 ## SigmaOS-systemd-resource-control
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-systemd-resource-control — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-systemd-resource-control — Regression Matrix
 - [SIGMAOS-SYSTEMD-RESOURCE-CONTROL_Wiki](SIGMAOS-SYSTEMD-RESOURCE-CONTROL_Wiki.md) — SigmaOS-SigmaOS-systemd-resource-control Component Wiki
 - [systemd-resource-control_Wiki](systemd-resource-control_Wiki.md) — SigmaOS-systemd-resource-control Component Wiki
