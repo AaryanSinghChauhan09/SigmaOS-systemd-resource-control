@@ -1,0 +1,1 @@
+**SigmaOS-systemd-resource-control** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-systemd-resource-control) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-systemd-resource-control/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
